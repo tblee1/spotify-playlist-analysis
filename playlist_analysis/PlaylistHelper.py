@@ -7,7 +7,7 @@ from matplotlib.patches import FancyBboxPatch
 from matplotlib.ticker import MaxNLocator, StrMethodFormatter
 from pathlib import Path
 import re
-from Config import Config
+from .Config import Config
 from hashlib import sha256
 import json
 from unicodedata import normalize
