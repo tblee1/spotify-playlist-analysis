@@ -784,7 +784,7 @@ class PlaylistHelper:
         #
         # Select wildcard songs
         #
-        wildcards_df = self._prepare_wildcards(
+        wildcards_df, num_wildcards = self._prepare_wildcards(
             num_wildcards=num_wildcards,
             seed=seed,
         )
@@ -1575,11 +1575,13 @@ class PlaylistHelper:
         equal-sized groups, and one song is randomly selected from each group.
 
         Parameters
-            num_wildcards (int): The number of wildcard songs to return.
+            num_wildcards (int): The number of wildcard songs to return. If
+                this many wildcards are not available, then the maximum number
+                that are eligible will be returned instead.
             seed (int): RNG seed.
 
         Returns
-            (pandas.DataFrame) DataFrame containing the wildcard songs, with
+            (pandas.DataFrame, int) DataFrame containing the wildcard songs, with
             the following columns:
                 - track_key          (int)
                 - rank               (int)
@@ -1588,11 +1590,10 @@ class PlaylistHelper:
                 - primary_artist_key (str)
                 - primary_artist     (str)
                 - featured_artists   (list)
+            and the number of wildcards in the dataframe
 
         Raises
             ValueError: If num_wildcards is less than 1.
-            ValueError: If num_wildcards is more than the number of eligible
-                        wildcard songs.
         """
         if num_wildcards < 1:
             raise ValueError("num_wildcards must be at least 1.")
@@ -1655,10 +1656,7 @@ class PlaylistHelper:
 
         # Ensure there are enough eligible songs.
         if len(wildcards_df) < num_wildcards:
-            raise ValueError(
-                f"Requested {num_wildcards} wildcards, but only "
-                f"{len(wildcards_df)} eligible songs were found."
-            )
+            num_wildcards = len(wildcards_df)
 
         #
         # Divide eligible songs into ranking groups and select wildcards.
@@ -1691,17 +1689,20 @@ class PlaylistHelper:
             selected_wildcards_df["artists"]\
             .map(lambda artists: artists[1:])
 
-        return selected_wildcards_df[
-            [
-                "track_key",
-                "rank",
-                "Song",
-                "Number Listens",
-                "primary_artist_key",
-                "primary_artist",
-                "featured_artists",
-            ]
-        ].reset_index(drop=True)
+        return (
+            selected_wildcards_df[
+                [
+                    "track_key",
+                    "rank",
+                    "Song",
+                    "Number Listens",
+                    "primary_artist_key",
+                    "primary_artist",
+                    "featured_artists",
+                ]
+            ].reset_index(drop=True),
+            num_wildcards
+        )
 
 
     def _prepare_listening_concentration(self):
